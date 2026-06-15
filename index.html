@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>오늘의 급식 잔반 체크</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #FFF8EE;
+    --card-bg: #FFFFFF;
+    --ink: #3A2E22;
+    --ink-soft: #8A7A68;
+    --line: #EDE3D4;
+
+    --green-head: #EAF3DE;
+    --green-text: #27500A;
+    --green-accent: #639922;
+    --green-light: #97C459;
+
+    --blue-head: #E6F1FB;
+    --blue-text: #0C447C;
+    --blue-accent: #185FA5;
+    --blue-stat: #E6F1FB;
+
+    --amber-head: #FAEEDA;
+    --amber-text: #633806;
+    --amber-accent: #EF9F27;
+
+    --coral-accent: #D85A30;
+
+    --radius-lg: 16px;
+    --radius-md: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", -apple-system, sans-serif;
+    color: var(--ink);
+  }
+
+  .app {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 24px 18px 60px;
+  }
+
+  /* ===== Header ===== */
+  .header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .header .eyebrow {
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+  .header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.5px;
+  }
+  .header .date {
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+  }
+
+  /* ===== Tabs (Education Hub style nav) ===== */
+  .eh-nav {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .eh-tab {
+    flex: 1;
+    text-align: center;
+    padding: 12px 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border-bottom: 3px solid var(--line);
+    color: var(--ink-soft);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    background: var(--card-bg);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    user-select: none;
+  }
+  .eh-tab i { font-size: 20px; }
+  .eh-tab.active { border-bottom-color: currentColor; }
+  .eh-tab[data-tab="check"].active { color: var(--green-text); background: var(--green-head); }
+  .eh-tab[data-tab="report"].active { color: var(--blue-text); background: var(--blue-head); }
+  .eh-tab[data-tab="badges"].active { color: var(--amber-text); background: var(--amber-head); }
+
+  .eh-panel { display: none; }
+  .eh-panel.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== Sections (color-coded by category) ===== */
+  .eh-section {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line);
+    margin-bottom: 16px;
+    overflow: hidden;
+    background: var(--card-bg);
+  }
+  .eh-section-head {
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eh-section-head i { font-size: 18px; }
+  .eh-section-body { padding: 18px; }
+
+  .eh-section.green .eh-section-head { background: var(--green-head); color: var(--green-text); }
+  .eh-section.blue .eh-section-head { background: var(--blue-head); color: var(--blue-text); }
+  .eh-section.amber .eh-section-head { background: var(--amber-head); color: var(--amber-text); }
+
+  /* ===== Profile picker ===== */
+  .field-row {
+    display: flex;
+    gap: 10px;
+  }
+  .field-row > div { flex: 1; }
+  label.small-label {
+    display: block;
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  select {
+    width: 100%;
+    font-size: 16px;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font-weight: 700;
+    font-family: inherit;
+  }
+  select:focus { outline: 2px solid var(--green-accent); }
+
+  /* ===== Menu items ===== */
+  .menu-item {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .menu-item:last-child { margin-bottom: 0; }
+  .menu-item-name {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .menu-item-name .icon { font-size: 22px; }
+
+  .portion-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .portion-btn {
+    border: 2px solid var(--line);
+    background: var(--card-bg);
+    border-radius: var(--radius-md);
+    padding: 10px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.12s;
+    user-select: none;
+  }
+  .portion-btn:active { transform: scale(0.96); }
+  .portion-btn .plate {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 6px;
+    border-radius: 50%;
+    border: 3px solid var(--ink-soft);
+    background: var(--card-bg);
+    position: relative;
+    overflow: hidden;
+  }
+  .portion-btn .plate .fill {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: var(--amber-accent);
+  }
+  .portion-btn .label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .portion-btn.selected {
+    border-color: var(--green-accent);
+    background: var(--green-head);
+  }
+  .portion-btn.selected .label { color: var(--green-text); }
+  .portion-btn.selected .plate { border-color: var(--green-accent); }
+
+  /* ===== Submit button ===== */
+  .submit-btn {
+    width: 100%;
+    padding: 16px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--green-accent);
+    border: none;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    margin-top: 16px;
+  }
+  .submit-btn:active { transform: scale(0.99); }
+  .submit-btn:disabled {
+    background: var(--line);
+    color: var(--ink-soft);
+    cursor: not-allowed;
+  }
+
+  /* ===== Feedback ===== */
+  .feedback {
+    text-align: center;
+    padding: 24px 16px;
+  }
+  .feedback .big-icon { font-size: 52px; line-height: 1; margin-bottom: 10px; }
+  .feedback .msg-main {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--green-text);
+    margin-bottom: 6px;
+  }
+  .feedback .msg-sub {
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .badge-earned {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    padding: 8px 16px;
+    background: var(--amber-head);
+    color: var(--amber-text);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  /* ===== Stats ===== */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--blue-stat);
+    border-radius: var(--radius-md);
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .stat-card .num {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--blue-text);
+  }
+  .stat-card .label {
+    font-size: 12px;
+    color: var(--blue-accent);
+    margin-top: 2px;
+    font-weight: 700;
+  }
+
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 240px;
+    margin-bottom: 6px;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    justify-content: center;
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+  .legend span.dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: -1px;
+  }
+
+  /* ===== Badge wall ===== */
+  .badge-wall {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .badge-tile {
+    aspect-ratio: 1;
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    border: 1px solid var(--line);
+    padding: 6px;
+  }
+  .badge-tile.locked {
+    background: var(--bg);
+    color: var(--ink-soft);
+    opacity: 0.55;
+  }
+  .badge-tile.unlocked {
+    background: var(--amber-head);
+    color: var(--amber-text);
+    border-color: var(--amber-accent);
+  }
+  .badge-tile .b-icon { font-size: 26px; }
+
+  /* ===== Empty state ===== */
+  .empty {
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 14px;
+    padding: 30px 10px;
+  }
+
+  /* ===== Calendar history ===== */
+  .history-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    margin-bottom: 8px;
+  }
+  .history-row:last-child { margin-bottom: 0; }
+  .history-row .date {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .history-row .score {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .pill {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s;
+    z-index: 50;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .help-text {
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-align: center;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="eyebrow">그린 플레이트</div>
+    <h1>오늘 급식, 얼마나 남겼나요?</h1>
+    <div class="date" id="todayDate"></div>
+  </div>
+
+  <div class="eh-nav">
+    <div class="eh-tab active" data-tab="check"><i class="ti ti-checklist"></i>잔반 체크</div>
+    <div class="eh-tab" data-tab="report"><i class="ti ti-chart-bar"></i>나의 그래프</div>
+    <div class="eh-tab" data-tab="badges"><i class="ti ti-medal"></i>배지함</div>
+  </div>
+
+  <!-- ===================== CHECK PANEL ===================== -->
+  <div class="eh-panel active" id="panel-check">
+
+    <div class="eh-section green">
+      <div class="eh-section-head"><i class="ti ti-user"></i>누구인가요?</div>
+      <div class="eh-section-body">
+        <div class="field-row">
+          <div>
+            <label class="small-label">학년-반</label>
+            <select id="classSelect">
+              <option value="3-1">3학년 1반</option>
+              <option value="3-2">3학년 2반</option>
+              <option value="4-1">4학년 1반</option>
+              <option value="4-2">4학년 2반</option>
+              <option value="5-1">5학년 1반</option>
+              <option value="5-2">5학년 2반</option>
+              <option value="6-1">6학년 1반</option>
+              <option value="6-2">6학년 2반</option>
+            </select>
+          </div>
+          <div>
+            <label class="small-label">번호</label>
+            <select id="numberSelect"></select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="eh-section green">
+      <div class="eh-section-head"><i class="ti ti-tools-kitchen-2"></i>오늘의 메뉴</div>
+      <div class="eh-section-body">
+        <div id="menuList"></div>
+        <p class="help-text">접시에 남은 양과 가장 비슷한 그림을 골라보세요</p>
+        <button class="submit-btn" id="submitBtn">기록 완료하기</button>
+      </div>
+    </div>
+
+    <div id="feedbackArea"></div>
+  </div>
+
+  <!-- ===================== REPORT PANEL ===================== -->
+  <div class="eh-panel" id="panel-report">
+    <div class="eh-section blue">
+      <div class="eh-section-head"><i class="ti ti-trending-down"></i>나의 잔반 변화</div>
+      <div class="eh-section-body">
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="num" id="statStreak">0일</div>
+            <div class="label">연속 실천일</div>
+          </div>
+          <div class="stat-card">
+            <div class="num" id="statAvg">-</div>
+            <div class="label">최근 평균 점수</div>
+          </div>
+          <div class="stat-card">
+            <div class="num" id="statBest">-</div>
+            <div class="label">최고 기록</div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="trendChart" role="img" aria-label="최근 잔반량 변화 추이 막대 그래프">최근 기록된 잔반량 변화를 보여주는 그래프입니다.</canvas></div>
+        <div class="legend">
+          <span><span class="dot" style="background:#639922"></span>다 먹음</span>
+          <span><span class="dot" style="background:#97C459"></span>조금 남김</span>
+          <span><span class="dot" style="background:#BA7517"></span>보통 남김</span>
+          <span><span class="dot" style="background:#D85A30"></span>많이 남김</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="eh-section blue">
+      <div class="eh-section-head"><i class="ti ti-chart-donut-3"></i>음식 종류별 잔반 비율</div>
+      <div class="eh-section-body">
+        <div class="chart-wrap" style="height:220px;"><canvas id="categoryChart" role="img" aria-label="음식 종류별 평균 잔반 비율 도넛 그래프">밥, 국, 반찬, 디저트의 잔반 비율을 보여주는 그래프입니다.</canvas></div>
+        <div class="legend" id="categoryLegend"></div>
+      </div>
+    </div>
+
+    <div class="eh-section blue">
+      <div class="eh-section-head"><i class="ti ti-calendar-event"></i>최근 기록</div>
+      <div class="eh-section-body">
+        <div id="historyList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== BADGES PANEL ===================== -->
+  <div class="eh-panel" id="panel-badges">
+    <div class="eh-section amber">
+      <div class="eh-section-head"><i class="ti ti-award"></i>모은 배지</div>
+      <div class="eh-section-body">
+        <div class="badge-wall" id="badgeWall"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+(function() {
+  /* ---------------- Data setup ---------------- */
+  var MENU = [
+    { key: 'rice', name: '잡곡밥', icon: '🍚' },
+    { key: 'soup', name: '미역국', icon: '🍲' },
+    { key: 'side1', name: '제육볶음', icon: '🍖' },
+    { key: 'side2', name: '나물무침', icon: '🥬' },
+    { key: 'dessert', name: '요거트', icon: '🍦' }
+  ];
+
+  var PORTIONS = [
+    { value: 0, label: '다 먹음', fill: '0%' },
+    { value: 1, label: '조금 남김', fill: '25%' },
+    { value: 2, label: '보통 남김', fill: '55%' },
+    { value: 3, label: '많이 남김', fill: '90%' }
+  ];
+
+  var PORTION_COLORS = ['#639922', '#97C459', '#BA7517', '#D85A30'];
+
+  var BADGES = [
+    { id: 'first', icon: '🌱', name: '첫 기록' },
+    { id: 'streak3', icon: '🔥', name: '3일 연속' },
+    { id: 'streak7', icon: '⭐', name: '7일 연속' },
+    { id: 'cleanplate', icon: '🏆', name: '완벽한 식판' },
+    { id: 'cleanplate5', icon: '👑', name: '완벽 5회' },
+    { id: 'improve', icon: '📉', name: '잔반 줄이기' },
+    { id: 'badgemaster', icon: '🎖️', name: '배지 4개' },
+    { id: 'allclear', icon: '🌟', name: '평균 우수' }
+  ];
+
+  var records = [];
+  var charts = {};
+
+  /* ---------------- Init basic UI ---------------- */
+  function setupNumberSelect() {
+    var sel = document.getElementById('numberSelect');
+    sel.innerHTML = '';
+    for (var i = 1; i <= 30; i++) {
+      var opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = i + '번';
+      sel.appendChild(opt);
+    }
+  }
+
+  function setupTodayDate() {
+    var now = new Date();
+    var days = ['일','월','화','수','목','금','토'];
+    var str = now.getFullYear() + '년 ' + (now.getMonth()+1) + '월 ' + now.getDate() + '일 (' + days[now.getDay()] + ') 급식';
+    document.getElementById('todayDate').textContent = str;
+  }
+
+  function setupMenuList() {
+    var wrap = document.getElementById('menuList');
+    wrap.innerHTML = '';
+    MENU.forEach(function(item) {
+      var card = document.createElement('div');
+      card.className = 'menu-item';
+      var optsHtml = '';
+      PORTIONS.forEach(function(p) {
+        optsHtml += '<div class="portion-btn" data-value="' + p.value + '">' +
+          '<div class="plate"><div class="fill" style="height:' + p.fill + '"></div></div>' +
+          '<div class="label">' + p.label + '</div></div>';
+      });
+      card.innerHTML = '<div class="menu-item-name"><span class="icon">' + item.icon + '</span>' + item.name + '</div>' +
+        '<div class="portion-options" data-key="' + item.key + '">' + optsHtml + '</div>';
+      wrap.appendChild(card);
+    });
+
+    wrap.querySelectorAll('.portion-options').forEach(function(group) {
+      group.querySelectorAll('.portion-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          group.querySelectorAll('.portion-btn').forEach(function(b) { b.classList.remove('selected'); });
+          btn.classList.add('selected');
+          checkSubmitReady();
+        });
+      });
+    });
+  }
+
+  function checkSubmitReady() {
+    var groups = document.querySelectorAll('.portion-options');
+    var allSelected = true;
+    groups.forEach(function(g) {
+      if (!g.querySelector('.portion-btn.selected')) allSelected = false;
+    });
+    document.getElementById('submitBtn').disabled = !allSelected;
+  }
+
+  /* ---------------- Tabs ---------------- */
+  document.querySelectorAll('.eh-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.eh-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.eh-panel').forEach(function(p) { p.classList.remove('active'); });
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+      if (tab.dataset.tab === 'report') renderReport();
+      if (tab.dataset.tab === 'badges') renderBadges();
+    });
+  });
+
+  /* ---------------- Storage (localStorage) ---------------- */
+  function getUserKey() {
+    var cls = document.getElementById('classSelect').value;
+    var num = document.getElementById('numberSelect').value;
+    return cls + '-' + num;
+  }
+
+  function todayStr() {
+    var now = new Date();
+    return now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+  }
+
+  function loadRecords() {
+    var key = getUserKey();
+    try {
+      var raw = localStorage.getItem('records:' + key);
+      records = raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      records = [];
+    }
+  }
+
+  function saveRecords() {
+    var key = getUserKey();
+    try {
+      localStorage.setItem('records:' + key, JSON.stringify(records));
+    } catch (e) {
+      console.error('저장 실패', e);
+    }
+  }
+
+  function getUnlockedBadges() {
+    var key = getUserKey();
+    try {
+      var raw = localStorage.getItem('badges:' + key);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveUnlockedBadges(list) {
+    var key = getUserKey();
+    try {
+      localStorage.setItem('badges:' + key, JSON.stringify(list));
+    } catch (e) {
+      console.error('배지 저장 실패', e);
+    }
+  }
+
+  /* ---------------- User switch ---------------- */
+  function onUserChange() {
+    loadRecords();
+    document.getElementById('feedbackArea').innerHTML = '';
+    resetMenuSelections();
+    var cls = document.getElementById('classSelect');
+    var num = document.getElementById('numberSelect');
+    showToast(cls.options[cls.selectedIndex].text + ' ' + num.options[num.selectedIndex].text + ' 학생으로 전환했어요');
+  }
+
+  function resetMenuSelections() {
+    document.querySelectorAll('.portion-btn.selected').forEach(function(b) { b.classList.remove('selected'); });
+    checkSubmitReady();
+  }
+
+  document.getElementById('classSelect').addEventListener('change', onUserChange);
+  document.getElementById('numberSelect').addEventListener('change', onUserChange);
+
+  /* ---------------- Submit ---------------- */
+  document.getElementById('submitBtn').addEventListener('click', function() {
+    var items = {};
+    var total = 0;
+    document.querySelectorAll('.portion-options').forEach(function(g) {
+      var selected = g.querySelector('.portion-btn.selected');
+      var val = parseInt(selected.dataset.value, 10);
+      items[g.dataset.key] = val;
+      total += val;
+    });
+    var score = total;
+
+    var today = todayStr();
+    records = records.filter(function(r) { return r.date !== today; });
+    records.push({ date: today, items: items, score: score });
+    records.sort(function(a,b) { return a.date < b.date ? -1 : 1; });
+
+    saveRecords();
+    renderFeedback(score);
+    checkNewBadges();
+  });
+
+  /* ---------------- Feedback ---------------- */
+  function renderFeedback(score) {
+    var area = document.getElementById('feedbackArea');
+    var main, sub, icon;
+    if (score === 0) {
+      icon = '🎉'; main = '완벽해요! 식판이 깨끗해요!';
+      sub = '오늘처럼 적당히 받아서 다 먹으면 음식물 쓰레기가 줄어요.';
+    } else if (score <= 2) {
+      icon = '🙂'; main = '아주 잘했어요!';
+      sub = '아주 조금만 남았네요. 내일은 한 그릇 더 비워볼까요?';
+    } else if (score <= 5) {
+      icon = '😊'; main = '잘했어요, 조금만 더!';
+      sub = '다음에는 처음에 받을 때 양을 살짝 줄여보는 건 어때요?';
+    } else {
+      icon = '🌱'; main = '괜찮아요, 내일 다시 도전해요!';
+      sub = '먹기 힘든 음식이 있었나요? 다음엔 조금만 받아보세요.';
+    }
+
+    area.innerHTML = '<div class="eh-section green"><div class="eh-section-head"><i class="ti ti-message-2"></i>피드백</div>' +
+      '<div class="eh-section-body feedback">' +
+      '<div class="big-icon">' + icon + '</div>' +
+      '<div class="msg-main">' + main + '</div>' +
+      '<div class="msg-sub">' + sub + '</div>' +
+      '<div id="newBadgeArea"></div>' +
+      '</div></div>';
+  }
+
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function() { t.classList.remove('show'); }, 2200);
+  }
+
+  /* ---------------- Badges logic ---------------- */
+  function calcStreak() {
+    if (records.length === 0) return 0;
+    var streak = 0;
+    var d = new Date();
+    for (var i = 0; i < 60; i++) {
+      var ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      var rec = records.find(function(r) { return r.date === ds; });
+      if (rec) {
+        streak++;
+        d.setDate(d.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  function checkNewBadges() {
+    var unlocked = getUnlockedBadges();
+    var newOnes = [];
+
+    if (records.length >= 1 && unlocked.indexOf('first') === -1) newOnes.push('first');
+
+    var streak = calcStreak();
+    if (streak >= 3 && unlocked.indexOf('streak3') === -1) newOnes.push('streak3');
+    if (streak >= 7 && unlocked.indexOf('streak7') === -1) newOnes.push('streak7');
+
+    var cleanCount = records.filter(function(r) { return r.score === 0; }).length;
+    if (cleanCount >= 1 && unlocked.indexOf('cleanplate') === -1) newOnes.push('cleanplate');
+    if (cleanCount >= 5 && unlocked.indexOf('cleanplate5') === -1) newOnes.push('cleanplate5');
+
+    if (records.length >= 5) {
+      var recent5 = records.slice(-5);
+      var first2avg = (recent5[0].score + recent5[1].score) / 2;
+      var last2avg = (recent5[3].score + recent5[4].score) / 2;
+      if (last2avg < first2avg && unlocked.indexOf('improve') === -1) newOnes.push('improve');
+    }
+
+    if (records.length >= 3) {
+      var avg = records.reduce(function(s,r) { return s + r.score; }, 0) / records.length;
+      if (avg <= 2 && unlocked.indexOf('allclear') === -1) newOnes.push('allclear');
+    }
+
+    var combined = unlocked.concat(newOnes);
+    if (combined.length >= 4 && combined.indexOf('badgemaster') === -1) newOnes.push('badgemaster');
+
+    if (newOnes.length > 0) {
+      var all = unlocked.concat(newOnes);
+      saveUnlockedBadges(all);
+      var area = document.getElementById('newBadgeArea');
+      if (area) {
+        var badgeInfo = BADGES.find(function(b) { return b.id === newOnes[0]; });
+        area.innerHTML = '<div class="badge-earned"><span>' + badgeInfo.icon + '</span> 새 배지 획득: ' + badgeInfo.name + '</div>';
+      }
+    }
+  }
+
+  /* ---------------- Report rendering ---------------- */
+  function renderReport() {
+    if (records.length === 0) {
+      document.querySelector('#panel-report .stat-grid').style.display = 'none';
+      document.querySelectorAll('#panel-report .chart-wrap').forEach(function(c) { c.style.display = 'none'; });
+      document.querySelectorAll('#panel-report .legend').forEach(function(c) { c.style.display = 'none'; });
+      document.getElementById('historyList').innerHTML = '<div class="empty">아직 기록이 없어요.<br>잔반 체크 탭에서 오늘의 급식을 기록해보세요!</div>';
+      return;
+    }
+    document.querySelector('#panel-report .stat-grid').style.display = '';
+    document.querySelectorAll('#panel-report .chart-wrap').forEach(function(c) { c.style.display = ''; });
+    document.querySelectorAll('#panel-report .legend').forEach(function(c) { c.style.display = ''; });
+
+    var streak = calcStreak();
+    var recent = records.slice(-7);
+    var avg = recent.reduce(function(s,r) { return s + r.score; }, 0) / recent.length;
+    var best = Math.min.apply(null, records.map(function(r) { return r.score; }));
+
+    document.getElementById('statStreak').textContent = streak + '일';
+    document.getElementById('statAvg').textContent = avg.toFixed(1) + '점';
+    document.getElementById('statBest').textContent = best === 0 ? '완벽' : best + '점';
+
+    renderTrendChart(recent);
+    renderCategoryChart(records);
+    renderHistory(records.slice(-10).reverse());
+  }
+
+  function scoreColor(score) {
+    if (score === 0) return PORTION_COLORS[0];
+    if (score <= 2) return PORTION_COLORS[1];
+    if (score <= 5) return PORTION_COLORS[2];
+    return PORTION_COLORS[3];
+  }
+
+  function renderTrendChart(recent) {
+    var ctx = document.getElementById('trendChart');
+    var labels = recent.map(function(r) {
+      var d = new Date(r.date);
+      return (d.getMonth()+1) + '/' + d.getDate();
+    });
+    var data = recent.map(function(r) { return r.score; });
+    var colors = data.map(scoreColor);
+
+    if (charts.trend) charts.trend.destroy();
+    charts.trend = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: '잔반 점수 (낮을수록 좋음)',
+          data: data,
+          backgroundColor: colors,
+          borderRadius: 6,
+          maxBarThickness: 36
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, max: 12, ticks: { stepSize: 3, color: '#8A7A68' }, grid: { color: '#EDE3D4' } },
+          x: { ticks: { color: '#8A7A68' }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  function renderCategoryChart(allRecords) {
+    var sums = {};
+    var counts = {};
+    MENU.forEach(function(m) { sums[m.key] = 0; counts[m.key] = 0; });
+    allRecords.forEach(function(r) {
+      MENU.forEach(function(m) {
+        if (r.items[m.key] !== undefined) {
+          sums[m.key] += r.items[m.key];
+          counts[m.key] += 1;
+        }
+      });
+    });
+    var avgs = MENU.map(function(m) { return counts[m.key] ? (sums[m.key] / counts[m.key]) : 0; });
+
+    var palette = ['#378ADD','#1D9E75','#D85A30','#BA7517','#534AB7'];
+
+    var ctx = document.getElementById('categoryChart');
+    if (charts.cat) charts.cat.destroy();
+    charts.cat = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: MENU.map(function(m) { return m.name; }),
+        datasets: [{
+          data: avgs.map(function(v) { return Math.round(v * 10) / 10; }),
+          backgroundColor: palette,
+          borderWidth: 2,
+          borderColor: '#FFFFFF'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } }
+      }
+    });
+
+    var legend = document.getElementById('categoryLegend');
+    legend.innerHTML = MENU.map(function(m,i) {
+      return '<span><span class="dot" style="background:' + palette[i] + '"></span>' + m.name + ' ' + avgs[i].toFixed(1) + '</span>';
+    }).join('');
+  }
+
+  function renderHistory(list) {
+    var wrap = document.getElementById('historyList');
+    if (list.length === 0) {
+      wrap.innerHTML = '<div class="empty">기록이 없어요.</div>';
+      return;
+    }
+    wrap.innerHTML = list.map(function(r) {
+      var d = new Date(r.date);
+      var dateStr = (d.getMonth()+1) + '월 ' + d.getDate() + '일';
+      var color = scoreColor(r.score);
+      var scoreLabel = r.score === 0 ? '다 먹음' : (r.score <= 2 ? '거의 다 먹음' : (r.score <= 5 ? '조금 남김' : '많이 남김'));
+      return '<div class="history-row">' +
+        '<div class="date">' + dateStr + '</div>' +
+        '<div class="score"><span class="pill" style="background:' + color + '"></span>' + scoreLabel + ' (' + r.score + '점)</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ---------------- Badge wall ---------------- */
+  function renderBadges() {
+    var unlocked = getUnlockedBadges();
+    var wall = document.getElementById('badgeWall');
+    wall.innerHTML = BADGES.map(function(b) {
+      var isUnlocked = unlocked.indexOf(b.id) !== -1;
+      return '<div class="badge-tile ' + (isUnlocked ? 'unlocked' : 'locked') + '">' +
+        '<div class="b-icon">' + (isUnlocked ? b.icon : '🔒') + '</div>' +
+        '<div>' + b.name + '</div></div>';
+    }).join('');
+  }
+
+  /* ---------------- Boot ---------------- */
+  function init() {
+    setupNumberSelect();
+    setupTodayDate();
+    setupMenuList();
+    checkSubmitReady();
+    loadRecords();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
